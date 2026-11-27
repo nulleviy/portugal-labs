@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\City;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,8 @@ class ExampleTest extends TestCase
     public function test_form_validates_saves_resizes_edits_and_soft_deletes(): void
     {
         Storage::fake('public');
+        $user = User::factory()->create();
+        $this->actingAs($user);
         $this->get('/cities/create')->assertOk()->assertSee('maxlength="100"', false);
         $this->post('/cities', [])->assertSessionHasErrors(['name', 'summary', 'description', 'image']);
         $this->post('/cities', [
@@ -41,6 +44,7 @@ class ExampleTest extends TestCase
         ])->assertRedirect();
 
         $city = City::sole();
+        $this->assertSame($user->id, $city->user_id);
         $firstImage = $city->image_path;
         $dimensions = getimagesize(Storage::disk('public')->path($firstImage));
         $this->assertSame([960, 600], array_slice($dimensions, 0, 2));

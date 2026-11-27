@@ -1,4 +1,4 @@
-# Города Португалии · ЛР №3
+# Города Португалии · ЛР №4
 
 ## Запуск на Windows
 
@@ -12,6 +12,7 @@ Copy-Item .env.example .env
 if (!(Test-Path database/database.sqlite)) { New-Item database/database.sqlite -ItemType File }
 php artisan key:generate
 php artisan migrate --seed
+php artisan tinker --execute='$user = App\Models\User::where("username", "marta")->sole(); $user->is_admin = true; $user->save(); dump($user->is_admin);'
 php artisan storage:link
 npm.cmd ci
 npm.cmd run build
@@ -48,4 +49,4 @@ npm.cmd run build
 npm.cmd run watch
 ```
 
-Запускайте Git-команды из исходного репозитория. ZIP, созданный `git archive`, содержит снимок файлов. Если нужна история на другом компьютере, клонируйте репозиторий или файл Git bundle из комплекта командой `git clone -b main путь-к-файлу.bundle Portugal`, затем переключитесь на нужный тег. Подробности защиты в `ЗАЩИТА.md`.
+Запускайте Git-команды из исходного репозитория. ZIP, созданный `git archive`, содержит снимок файлов. Если нужна история на другом компьютере, клонируйте репозиторий или файл Git bundle из комплекта командой `git clone -b main путь-к-файлу.bundle Portugal`, затем переключитесь на нужный тег. Войдите под ana@portugal.test, rui@portugal.test или marta@portugal.test. Учебный пароль у всех трёх — `PortugalDemo2026!`. Команда Tinker назначает Марту администратором. Пользуйтесь этими аккаунтами для локальной демонстрации. Подробности в `ЗАЩИТА_ЛР4.md`. Для исходной ЛР №3 откройте тег `lab3` в отдельной копии.

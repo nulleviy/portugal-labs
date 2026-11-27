@@ -3,15 +3,29 @@
 namespace Database\Seeders;
 
 use App\Models\City;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        if (City::withTrashed()->exists()) {
+        if (!app()->environment('local', 'testing')) {
             return;
         }
+
+        $ana = User::firstOrCreate(['email' => 'ana@portugal.test'], [
+            'name' => 'Ана', 'username' => 'ana', 'password' => 'PortugalDemo2026!',
+        ]);
+        $rui = User::firstOrCreate(['email' => 'rui@portugal.test'], [
+            'name' => 'Руй', 'username' => 'rui', 'password' => 'PortugalDemo2026!',
+        ]);
+        $marta = User::firstOrCreate(['email' => 'marta@portugal.test'], [
+            'name' => 'Марта', 'username' => 'marta', 'password' => 'PortugalDemo2026!',
+        ]);
+        $owners = [$ana, $rui, $ana, $rui, $marta];
+        $legacyId = User::where('username', 'legacy-cities')->value('id');
 
         $cities = [
             [
@@ -46,8 +60,22 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
-        foreach ($cities as $city) {
-            City::create($city);
+        $seedCities = City::withTrashed()->doesntExist();
+
+        foreach ($cities as $index => $data) {
+            $city = City::withTrashed()->where('image_path', $data['image_path'])->first();
+            $ownerId = $owners[$index]->id;
+
+            if (!$city && $seedCities) {
+                City::withoutEvents(function () use ($data, $ownerId) {
+                    $city = new City($data);
+                    $city->user_id = $ownerId;
+                    $city->save();
+                });
+            } elseif ($city && $city->user_id === $legacyId) {
+                DB::table('cities')->where('id', $city->id)->update(['user_id' => $ownerId]);
+            }
         }
     }
 }
+

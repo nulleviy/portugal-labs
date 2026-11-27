@@ -1,7 +1,20 @@
 <?php
 
 use App\Http\Controllers\CityController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/cities');
-Route::resource('cities', CityController::class);
+Route::resource('cities', CityController::class)
+    ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'auth')
+    ->withTrashed(['show']);
+
+Route::middleware('auth')->group(function () {
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::get('/users/{user:username}/cities', [UserController::class, 'cities'])->name('users.cities');
+    Route::get('/users/id/{user}/cities', [UserController::class, 'cities'])->whereNumber('user')->name('users.cities.by-id');
+    Route::patch('/cities/{city}/restore', [CityController::class, 'restore'])->withTrashed()->name('cities.restore');
+    Route::delete('/cities/{city}/force', [CityController::class, 'forceDestroy'])->withTrashed()->name('cities.force');
+});
+
+require __DIR__.'/auth.php';

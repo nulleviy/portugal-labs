@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\City;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -13,18 +14,22 @@ class CityController extends Controller
 {
     public function index()
     {
-        $cities = City::orderBy('id')->get();
+        $cities = City::with('user')->orderBy('id')->get();
 
         return view('cities.index', ['cities' => $cities, 'title' => 'Города Португалии']);
     }
 
     public function create()
     {
+        Gate::authorize('create-city');
+
         return view('cities.form', ['city' => new City]);
     }
 
     public function store(Request $request)
     {
+        Gate::authorize('create-city');
+
         $data = $this->validateCity($request);
         $data['image_path'] = $this->saveImage($request->file('image'));
         unset($data['image']);
@@ -41,16 +46,22 @@ class CityController extends Controller
 
     public function show(City $city)
     {
+        abort_if($city->trashed() && Gate::denies('moderate-cities'), 404);
+
         return view('cities.show', compact('city'));
     }
 
     public function edit(City $city)
     {
+        Gate::authorize('manage-city', $city);
+
         return view('cities.form', compact('city'));
     }
 
     public function update(Request $request, City $city)
     {
+        Gate::authorize('manage-city', $city);
+
         $data = $this->validateCity($request, editing: true);
         $oldImage = $city->image_path;
         $newImage = null;
@@ -79,9 +90,34 @@ class CityController extends Controller
 
     public function destroy(City $city)
     {
+        Gate::authorize('manage-city', $city);
+
         $city->delete();
 
         return redirect()->route('cities.index')->with('status', 'Город удалён.');
+    }
+
+    public function restore(City $city)
+    {
+        Gate::authorize('moderate-cities');
+        abort_unless($city->trashed(), 404);
+        $city->restore();
+
+        return redirect()->route('users.cities', $city->user->username)->with('status', 'Город восстановлен.');
+    }
+
+    public function forceDestroy(City $city)
+    {
+        Gate::authorize('moderate-cities');
+        abort_unless($city->trashed(), 404);
+        $username = $city->user->username;
+        $city->forceDelete();
+
+        if (str_starts_with($city->image_path, 'uploads/')) {
+            Storage::disk('public')->delete($city->image_path);
+        }
+
+        return redirect()->route('users.cities', $username)->with('status', 'Город удалён окончательно.');
     }
 
     private function validateCity(Request $request, bool $editing = false): array

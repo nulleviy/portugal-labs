@@ -13,7 +13,9 @@
         <div class="container-fluid container-xxxl">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2 class="h3 mb-0">Каталог</h2>
-                <a class="btn btn-dark" href="{{ route('cities.create') }}">Добавить</a>
+                @can('create-city')
+                    <a class="btn btn-dark" href="{{ route('cities.create') }}">Добавить</a>
+                @endcan
             </div>
             <div class="row g-4">
                 @forelse ($cities as $city)
@@ -25,6 +27,14 @@
                             <div class="card-body d-flex flex-column">
                                 <h3 class="card-title h4">{{ $city->name }}</h3>
                                 <p class="card-text">{{ $city->summary }}</p>
+                                @auth
+                                    <p class="small text-body-secondary">
+                                        Автор <a href="{{ route('users.cities', $city->user->username) }}">{{ '@'.$city->user->username }}</a>
+                                    </p>
+                                @endauth
+                                @if ($city->trashed())
+                                    <p class="small text-danger">Мягко удалён</p>
+                                @endif
                                 <div class="mt-auto">
                                     <a class="btn btn-dark" href="{{ route('cities.show', $city) }}">Подробнее</a>
                                 </div>

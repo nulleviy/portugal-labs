@@ -19,6 +19,17 @@
             <div class="collapse navbar-collapse" id="mainNav">
                 <div class="nav nav-pills ms-auto">
                     <a class="nav-link" href="{{ route('cities.index') }}">Города</a>
+                    @auth
+                        <a class="nav-link" href="{{ route('users.index') }}">Пользователи</a>
+                        <a class="nav-link" href="{{ route('users.cities', auth()->user()->username) }}">Мои города</a>
+                        <form method="post" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="nav-link">Выйти</button>
+                        </form>
+                    @else
+                        <a class="nav-link" href="{{ route('login') }}">Войти</a>
+                        <a class="nav-link" href="{{ route('register') }}">Регистрация</a>
+                    @endauth
                 </div>
             </div>
         </div>
