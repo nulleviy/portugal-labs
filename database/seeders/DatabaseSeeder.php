@@ -51,4 +51,3 @@ class DatabaseSeeder extends Seeder
         }
     }
 }
-
