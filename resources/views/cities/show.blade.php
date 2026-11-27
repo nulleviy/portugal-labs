@@ -44,5 +44,6 @@
                 @endcan
             @endif
         </div>
+        @include('cities.comments')
     </div>
 @endsection

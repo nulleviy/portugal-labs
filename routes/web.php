@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\CityController;
+use App\Http\Controllers\CommentController;
+use App\Http\Controllers\FriendshipController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +17,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/users/id/{user}/cities', [UserController::class, 'cities'])->whereNumber('user')->name('users.cities.by-id');
     Route::patch('/cities/{city}/restore', [CityController::class, 'restore'])->withTrashed()->name('cities.restore');
     Route::delete('/cities/{city}/force', [CityController::class, 'forceDestroy'])->withTrashed()->name('cities.force');
+    Route::post('/cities/{city}/comments', [CommentController::class, 'store'])->name('comments.store');
+
+    Route::get('/friends', [FriendshipController::class, 'index'])->name('friends.index');
+    Route::post('/friends/{friend:username}', [FriendshipController::class, 'store'])->name('friends.store');
+    Route::delete('/friends/{friend:username}', [FriendshipController::class, 'destroy'])->name('friends.destroy');
+    Route::get('/feed', [FriendshipController::class, 'feed'])->name('friends.feed');
 });
 
 require __DIR__.'/auth.php';

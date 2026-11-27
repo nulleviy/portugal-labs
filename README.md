@@ -1,4 +1,4 @@
-# Города Португалии · ЛР №4
+# Города Португалии · ЛР №5
 
 ## Запуск на Windows
 
@@ -40,7 +40,7 @@ php artisan serve
 
 ```powershell
 php artisan migrate:status
-php artisan route:list --path=cities
+php artisan route:list --except-vendor
 php vendor/phpunit/phpunit/phpunit -c phpunit.xml
 php artisan tinker
 git log --oneline
@@ -49,4 +49,4 @@ npm.cmd run build
 npm.cmd run watch
 ```
 
-Запускайте Git-команды из исходного репозитория. ZIP, созданный `git archive`, содержит снимок файлов. Если нужна история на другом компьютере, клонируйте репозиторий или файл Git bundle из комплекта командой `git clone -b main путь-к-файлу.bundle Portugal`, затем переключитесь на нужный тег. Войдите под ana@portugal.test, rui@portugal.test или marta@portugal.test. Учебный пароль у всех трёх — `PortugalDemo2026!`. Команда Tinker назначает Марту администратором. Пользуйтесь этими аккаунтами для локальной демонстрации. Подробности в `ЗАЩИТА_ЛР4.md`. Для исходной ЛР №3 откройте тег `lab3` в отдельной копии.
+Запускайте Git-команды из исходного репозитория. ZIP, созданный `git archive`, содержит снимок файлов. Если нужна история на другом компьютере, клонируйте репозиторий или файл Git bundle из комплекта командой `git clone -b main путь-к-файлу.bundle Portugal`, затем переключитесь на нужный тег. Войдите под ana@portugal.test, rui@portugal.test или marta@portugal.test. Учебный пароль у всех трёх — `PortugalDemo2026!`. Команда Tinker назначает Марту администратором. Пользуйтесь этими аккаунтами для локальной демонстрации. Подробности в `ЗАЩИТА_ЛР5.md`. В комплекте есть `ЗАЩИТА.md` для ЛР №3 и `ЗАЩИТА_ЛР4.md` для ЛР №4. Для этих версий откройте тег `lab3` или `lab4` в отдельной копии со своей базой.

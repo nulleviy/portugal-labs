@@ -22,6 +22,8 @@
                     @auth
                         <a class="nav-link" href="{{ route('users.index') }}">Пользователи</a>
                         <a class="nav-link" href="{{ route('users.cities', auth()->user()->username) }}">Мои города</a>
+                        <a class="nav-link" href="{{ route('friends.index') }}">Друзья</a>
+                        <a class="nav-link" href="{{ route('friends.feed') }}">Лента друзей</a>
                         <form method="post" action="{{ route('logout') }}">
                             @csrf
                             <button class="nav-link">Выйти</button>

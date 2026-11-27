@@ -67,15 +67,35 @@ class DatabaseSeeder extends Seeder
             $ownerId = $owners[$index]->id;
 
             if (!$city && $seedCities) {
-                City::withoutEvents(function () use ($data, $ownerId) {
+                $addedAt = now()->subDays(count($cities) - $index);
+                City::withoutEvents(function () use ($data, $ownerId, $addedAt) {
                     $city = new City($data);
                     $city->user_id = $ownerId;
+                    $city->created_at = $addedAt;
                     $city->save();
                 });
             } elseif ($city && $city->user_id === $legacyId) {
                 DB::table('cities')->where('id', $city->id)->update(['user_id' => $ownerId]);
             }
         }
+
+        $ana->addFriend($rui);
+
+        $lisbon = $ana->cities()->where('image_path', 'cities/lisbon.jpg')->first();
+        if ($lisbon) {
+            $lisbon->comments()->firstOrCreate([
+                'user_id' => $rui->id, 'text' => 'Трамвай — мой любимый способ посмотреть Лиссабон.',
+            ]);
+            $lisbon->comments()->firstOrCreate([
+                'user_id' => $marta->id, 'text' => 'От Белена удобно начать прогулку по набережной.',
+            ]);
+        }
+
+        $porto = $rui->cities()->where('image_path', 'cities/porto.jpg')->first();
+        if ($porto) {
+            $porto->comments()->firstOrCreate([
+                'user_id' => $ana->id, 'text' => 'Самый красивый вид на Рибейру открывается с моста.',
+            ]);
+        }
     }
 }
-

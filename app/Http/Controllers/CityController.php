@@ -48,7 +48,12 @@ class CityController extends Controller
     {
         abort_if($city->trashed() && Gate::denies('moderate-cities'), 404);
 
-        return view('cities.show', compact('city'));
+        $city->load(['user', 'comments' => function ($query) {
+            $query->with('user')->latest()->orderByDesc('id');
+        }]);
+        $friendIds = auth()->user()?->friends()->pluck('users.id') ?? collect();
+
+        return view('cities.show', compact('city', 'friendIds'));
     }
 
     public function edit(City $city)

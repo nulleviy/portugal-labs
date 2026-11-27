@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\City;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -19,6 +21,13 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('moderate-cities', function (User $user) {
             return $user->is_admin;
+        });
+
+        Event::listen('friendship.added', function (int $userId, int $friendId) {
+            DB::table('friendships')->insertOrIgnore([
+                'user_id' => $friendId,
+                'friend_id' => $userId,
+            ]);
         });
     }
 }
