@@ -1,0 +1,207 @@
+@use "sass:list";
+@use "sass:color";
+
+// Цветовая схема из ЛР №1
+$color-bg: #f4f3ee;
+$color-header-bg: #463f3a;
+$color-text: #463f3a;
+$color-accent: #e0afa0;
+$color-muted: #bcb8b1;
+$color-secondary: #8a817c;
+$color-white: #ffffff;
+
+// Стандартные breakpoint Bootstrap + собственный широкий breakpoint xxxl
+$grid-breakpoints: (
+  xs: 0,
+  sm: 576px,
+  md: 768px,
+  lg: 992px,
+  xl: 1200px,
+  xxl: 1400px,
+  xxxl: 1600px
+);
+
+$container-max-widths: (
+  sm: 540px,
+  md: 720px,
+  lg: 960px,
+  xl: 1140px,
+  xxl: 1320px,
+  xxxl: 1520px
+);
+
+$body-bg: $color-bg;
+$body-color: $color-text;
+$primary: $color-header-bg;
+$secondary: $color-secondary;
+$border-radius: 0.85rem;
+$border-radius-lg: 1.2rem;
+
+@import "bootstrap/scss/bootstrap";
+
+$card-palette: $color-bg, $color-accent, $color-muted, $color-secondary, $color-header-bg;
+
+@mixin soft-shadow($alpha: 0.12) {
+  box-shadow: 0 14px 36px rgba(70, 63, 58, $alpha);
+}
+
+@mixin smooth($properties...) {
+  transition-property: $properties;
+  transition-duration: 180ms;
+  transition-timing-function: ease;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  background: $color-bg;
+  color: $color-text;
+}
+
+.site-header {
+  background: rgba($color-header-bg, 0.96);
+  backdrop-filter: blur(10px);
+
+  .navbar-brand,
+  .nav-link {
+    color: $color-white;
+  }
+
+  .navbar-brand:hover,
+  .navbar-brand:focus,
+  .nav-link:hover,
+  .nav-link:focus {
+    color: $color-accent;
+  }
+
+  .nav-link.active,
+  .nav-link:active {
+    background: $color-accent;
+    color: $color-header-bg;
+  }
+
+  .navbar-toggler {
+    border-color: rgba($color-white, 0.35);
+    background: $color-accent;
+  }
+}
+
+.hero {
+  background:
+    radial-gradient(circle at 92% 8%, rgba($color-accent, 0.6), transparent 30%),
+    linear-gradient(135deg, $color-bg 0%, color.scale($color-bg, $lightness: -4%) 100%);
+
+  .hero-kicker,
+  .section-label {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: $color-secondary;
+  }
+
+  .hero-note {
+    border: 1px solid rgba($color-header-bg, 0.12);
+    background: rgba($color-white, 0.7);
+    @include soft-shadow(0.08);
+  }
+}
+
+.section-label {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: $color-secondary;
+}
+
+.city-card {
+  background: $color-white;
+  border-top: 5px solid $color-accent !important;
+  @include soft-shadow(0.09);
+  @include smooth(transform, box-shadow);
+
+  &:hover,
+  &.is-hovered {
+    transform: translateY(-5px);
+    @include soft-shadow(0.17);
+  }
+
+  .city-image {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    background: $color-muted;
+  }
+
+  .object-badge {
+    background: $color-header-bg;
+    color: $color-white;
+  }
+
+  .btn-dark {
+    background: $color-header-bg;
+    border-color: $color-header-bg;
+  }
+}
+
+// Цикл SASS - у каждой карточки свой цветовой акцент из палитры ЛР №1
+@for $i from 1 through list.length($card-palette) {
+  .city-col:nth-child(5n + #{$i}) .city-card {
+    border-top-color: list.nth($card-palette, $i) !important;
+  }
+}
+
+.about-section {
+  background: color.scale($color-accent, $lightness: 55%);
+  border-top: 1px solid rgba($color-header-bg, 0.08);
+  border-bottom: 1px solid rgba($color-header-bg, 0.08);
+}
+
+footer {
+  background: $color-header-bg;
+  color: $color-white;
+}
+
+@include media-breakpoint-down(sm) {
+  .hero {
+    .display-5 {
+      font-size: 2rem;
+    }
+  }
+
+  .city-card .card-body {
+    padding: 1rem;
+  }
+
+}
+
+@include media-breakpoint-up(xxxl) {
+  .hero .display-5 {
+    font-size: 4rem;
+  }
+
+  .city-card .card-text {
+    font-size: 1.05rem;
+  }
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.detail-image {
+  display: block;
+  width: min(100%, 960px);
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.city-description {
+  white-space: pre-line;
+}
