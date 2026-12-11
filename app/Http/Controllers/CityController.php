@@ -37,8 +37,13 @@ class CityController extends Controller
 
     public function checkName(Request $request, ?City $city = null)
     {
+        return $this->checkField($request, 'name', $city);
+    }
+
+    public function checkField(Request $request, string $field, ?City $city = null)
+    {
         $city ? Gate::authorize('manage-city', $city) : Gate::authorize('create-city');
-        $request->validate(['name' => SaveCityRequest::nameRules($city)]);
+        $request->validate([$field => SaveCityRequest::textRules($city)[$field]]);
 
         return response()->json(['valid' => true]);
     }
@@ -66,8 +71,7 @@ class CityController extends Controller
     {
         abort_if($city->trashed() && Gate::denies('moderate-cities'), 404);
 
-        $previousCity = City::where('id', '<', $city->id)->orderByDesc('id')->first();
-        $nextCity = City::where('id', '>', $city->id)->orderBy('id')->first();
+        [$previousCity, $nextCity] = $city->neighbors();
 
         return view('cities.show', compact('city', 'previousCity', 'nextCity'));
     }

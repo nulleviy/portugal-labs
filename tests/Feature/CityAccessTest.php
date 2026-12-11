@@ -46,7 +46,7 @@ class CityAccessTest extends TestCase
         $admin->save();
 
         $city = $rui->cities()->firstOrFail();
-        $data = ['name' => 'Новый Порту', 'summary' => 'Кратко', 'description' => 'Подробно'];
+        $data = ['name' => 'Новый Порту', 'summary' => $city->summary, 'description' => $city->description];
 
         $this->get('/cities/create')->assertRedirect('/login');
         $this->get('/profile')->assertRedirect('/login');

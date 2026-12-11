@@ -9,6 +9,8 @@ Route::redirect('/', '/cities');
 Route::pattern('city', '[0-9]+');
 Route::get('/cities/check-name/{city?}', [CityController::class, 'checkName'])
     ->middleware('auth')->name('cities.check-name');
+Route::post('/cities/check-field/{field}/{city?}', [CityController::class, 'checkField'])
+    ->whereIn('field', ['name', 'summary', 'description'])->middleware('auth')->name('cities.check-field');
 Route::resource('cities', CityController::class)
     ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'auth')
     ->withTrashed(['show']);

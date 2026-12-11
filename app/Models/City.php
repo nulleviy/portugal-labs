@@ -47,21 +47,32 @@ class City extends Model
         return $this->belongsTo(User::class);
     }
 
-    public static function nameKey(string $name): string
+    public function neighbors(): array
     {
-        return mb_convert_case(trim($name), MB_CASE_FOLD, 'UTF-8');
+        $otherCities = self::whereKeyNot($this->id);
+        return [
+            (clone $otherCities)->where('id', '<', $this->id)->orderByDesc('id')->first()
+                ?? (clone $otherCities)->orderByDesc('id')->first(),
+            (clone $otherCities)->where('id', '>', $this->id)->orderBy('id')->first()
+                ?? $otherCities->orderBy('id')->first(),
+        ];
+    }
+
+    public static function textKey(string $text): string
+    {
+        return mb_convert_case(trim(preg_replace('/\s+/u', ' ', $text) ?? $text), MB_CASE_FOLD, 'UTF-8');
     }
 
     public static function nameIsTaken(string $name, ?City $city = null): bool
     {
-        $key = self::nameKey($name);
-        if ($city && $key === self::nameKey($city->name)) {
+        $key = self::textKey($name);
+        if ($city && $key === self::textKey($city->name)) {
             return false;
         }
 
         return self::withTrashed()->where('name_key', $key)->exists()
             || self::withTrashed()->whereNull('name_key')->pluck('name')
-                ->contains(fn (string $savedName) => self::nameKey($savedName) === $key);
+                ->contains(fn (string $savedName) => self::textKey($savedName) === $key);
     }
 
     public function saveDetails(array $data): void
@@ -81,11 +92,11 @@ class City extends Model
     {
         return Attribute::make(set: function (string $value) {
             $name = trim($value);
-            $key = self::nameKey($name);
+            $key = self::textKey($name);
             $originalName = $this->getRawOriginal('name');
 
             // Смена регистра сохраняет ключ текущей записи, включая старые совпадения.
-            if ($originalName !== null && self::nameKey($originalName) === $key) {
+            if ($originalName !== null && self::textKey($originalName) === $key) {
                 return ['name' => $name];
             }
 
