@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\City;
 use App\Models\Comment;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class RelationsTest extends TestCase
@@ -106,6 +108,42 @@ class RelationsTest extends TestCase
         $this->assertSame('Исправлено администратором', $comment->refresh()->text);
         $this->delete(route('cities.destroy', $lisbon))->assertRedirect();
         $this->get($edit)->assertNotFound();
+    }
+
+    public function test_database_rejects_duplicate_friendship_rows(): void
+    {
+        $this->seed();
+        $ana = User::where('username', 'ana')->sole();
+        $rui = User::where('username', 'rui')->sole();
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        DB::table('friendships')->insert(['user_id' => $ana->id, 'friend_id' => $rui->id]);
+    }
+
+    public function test_friendship_repairs_a_missing_reverse_row_and_rolls_back_on_failure(): void
+    {
+        $ana = User::factory()->create();
+        $rui = User::factory()->create();
+        $marta = User::factory()->create();
+        $ana->friends()->attach($rui);
+
+        $ana->addFriend($rui);
+        $this->assertDatabaseCount('friendships', 2);
+        $this->assertTrue($rui->friends()->whereKey($ana->id)->exists());
+
+        Event::listen('friendship.added', function () {
+            throw new \RuntimeException('Ошибка в обработчике события');
+        });
+
+        try {
+            $ana->addFriend($marta);
+            $this->fail('Исключение должно прервать транзакцию.');
+        } catch (\RuntimeException $error) {
+            $this->assertSame('Ошибка в обработчике события', $error->getMessage());
+        }
+
+        $this->assertDatabaseCount('friendships', 2);
+        $this->assertFalse($marta->friends()->exists());
     }
 
     public function test_feed_orders_active_friends_cities_and_highlights_their_comments(): void

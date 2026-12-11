@@ -73,14 +73,12 @@ class User extends Authenticatable
         abort_if($this->is($friend), 422, 'Нельзя добавить себя в друзья.');
 
         DB::transaction(function () use ($friend) {
-            $inserted = DB::table('friendships')->insertOrIgnore([
+            DB::table('friendships')->insertOrIgnore([
                 'user_id' => $this->id,
                 'friend_id' => $friend->id,
             ]);
 
-            if ($inserted) {
-                Event::dispatch('friendship.added', [$this->id, $friend->id]);
-            }
+            Event::dispatch('friendship.added', [$this->id, $friend->id]);
         });
     }
 
