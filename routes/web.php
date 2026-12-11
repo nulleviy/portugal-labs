@@ -24,6 +24,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('/cities/{city}/restore', [CityController::class, 'restore'])->withTrashed()->name('cities.restore');
     Route::delete('/cities/{city}/force', [CityController::class, 'forceDestroy'])->withTrashed()->name('cities.force');
     Route::post('/cities/{city}/comments', [CommentController::class, 'store'])->name('comments.store');
+    Route::get('/cities/{city}/comments/{comment}/edit', [CommentController::class, 'edit'])
+        ->scopeBindings()->whereNumber('comment')->name('comments.edit');
+    Route::put('/cities/{city}/comments/{comment}', [CommentController::class, 'update'])
+        ->scopeBindings()->whereNumber('comment')->name('comments.update');
 
     Route::get('/friends', [FriendshipController::class, 'index'])->name('friends.index');
     Route::post('/friends/{friend:username}', [FriendshipController::class, 'store'])->name('friends.store');

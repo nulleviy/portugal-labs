@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\City;
+use App\Models\Comment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -21,6 +22,10 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('moderate-cities', function (User $user) {
             return $user->is_admin;
+        });
+
+        Gate::define('manage-comment', function (User $user, Comment $comment) {
+            return $user->is_admin || $user->id === $comment->user_id;
         });
 
         Event::listen('friendship.added', function (int $userId, int $friendId) {

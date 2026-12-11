@@ -78,6 +78,36 @@ class RelationsTest extends TestCase
         $this->assertDatabaseCount('friendships', 2);
     }
 
+    public function test_comment_editing_requires_the_author_or_admin(): void
+    {
+        $this->seed();
+        $ana = User::where('username', 'ana')->sole();
+        $rui = User::where('username', 'rui')->sole();
+        $admin = User::where('username', 'marta')->sole();
+        $lisbon = City::where('name', 'Лиссабон')->sole();
+        $porto = City::where('name', 'Порту')->sole();
+        $comment = $lisbon->comments()->where('user_id', $rui->id)->sole();
+        $edit = route('comments.edit', [$lisbon, $comment]);
+        $update = route('comments.update', [$lisbon, $comment]);
+
+        $this->get($edit)->assertRedirect('/login');
+        $this->put($update, ['text' => 'Гость'])->assertRedirect('/login');
+        $this->actingAs($ana)->get(route('cities.show', $lisbon))->assertDontSee($edit);
+        $this->get($edit)->assertForbidden();
+        $this->put($update, ['text' => 'Изменение без прав'])->assertForbidden();
+        $this->actingAs($rui)->get($edit)->assertOk()->assertSee($comment->text);
+        $this->put(route('comments.update', [$porto, $comment]), ['text' => 'Чужой город'])->assertNotFound();
+        $this->put($update, ['text' => '  '])->assertSessionHasErrors('text');
+        $this->put($update, ['text' => 'Исправлено автором', 'user_id' => $ana->id, 'city_id' => $porto->id])
+            ->assertRedirect(route('cities.show', $lisbon).'#comments');
+        $this->assertSame($rui->id, $comment->refresh()->user_id);
+        $this->assertSame($lisbon->id, $comment->city_id);
+        $this->actingAs($admin)->put($update, ['text' => 'Исправлено администратором'])->assertRedirect();
+        $this->assertSame('Исправлено администратором', $comment->refresh()->text);
+        $this->delete(route('cities.destroy', $lisbon))->assertRedirect();
+        $this->get($edit)->assertNotFound();
+    }
+
     public function test_feed_orders_active_friends_cities_and_highlights_their_comments(): void
     {
         $this->seed();

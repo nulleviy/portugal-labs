@@ -1,4 +1,4 @@
-<section class="mt-5">
+<section class="mt-5" id="comments">
     <h2 class="h4">Комментарии</h2>
 
     <ul class="list-group mb-4">
@@ -11,6 +11,11 @@
                     </time>
                 </div>
                 <p class="city-description mb-0">{{ $comment->text }}</p>
+                @unless($city->trashed())
+                    @can('manage-comment', $comment)
+                        <a class="small" href="{{ route('comments.edit', [$city, $comment]) }}">Редактировать комментарий</a>
+                    @endcan
+                @endunless
             </li>
         @empty
             <li class="list-group-item">Комментариев пока нет.</li>
@@ -23,7 +28,7 @@
             <div class="mb-3">
                 <label class="form-label" for="text">Ваш комментарий</label>
                 <textarea class="form-control @error('text') is-invalid @enderror" id="text" name="text"
-                          required maxlength="1000" rows="3">{{ old('text') }}</textarea>
+                          required maxlength="{{ \App\Models\Comment::TEXT_MAX }}" rows="3">{{ old('text') }}</textarea>
                 @error('text') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
             <button class="btn btn-dark">Отправить комментарий</button>

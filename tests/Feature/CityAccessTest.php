@@ -61,7 +61,7 @@ class CityAccessTest extends TestCase
         $this->get('/cities/trash')->assertForbidden();
         $this->get('/users/rui/cities')->assertOk()->assertSee($city->name)->assertDontSee('Лиссабон');
         $this->get('/users/id/'.$rui->id.'/cities')->assertOk()->assertSee($city->name);
-        $this->get(route('cities.show', $city))->assertOk()->assertDontSee('Редактировать');
+        $this->get(route('cities.show', $city))->assertOk()->assertDontSee(route('cities.edit', $city));
         $this->get(route('cities.edit', $city))->assertForbidden();
         $this->put(route('cities.update', $city), $data)->assertForbidden();
         $this->delete(route('cities.destroy', $city))->assertForbidden();
