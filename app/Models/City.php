@@ -7,8 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class City extends Model
 {
@@ -49,6 +53,60 @@ class City extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
+    }
+
+    public function saveWithImage(array $data): void
+    {
+        $oldImage = $this->image_path;
+        $newImage = isset($data['image']) ? $this->saveImage($data['image']) : null;
+        unset($data['image']);
+        if ($newImage) {
+            $data['image_path'] = $newImage;
+        }
+
+        try {
+            $this->fill($data)->saveOrFail();
+        } catch (\Throwable $error) {
+            if ($newImage) {
+                Storage::disk('public')->delete($newImage);
+            }
+            throw $error;
+        }
+
+        if ($newImage && $oldImage && str_starts_with($oldImage, 'uploads/')) {
+            Storage::disk('public')->delete($oldImage);
+        }
+    }
+
+    private function saveImage(UploadedFile $file): string
+    {
+        $image = @imagecreatefromstring($file->getContent());
+
+        if (!$image) {
+            throw ValidationException::withMessages(['image' => 'Не удалось прочитать изображение.']);
+        }
+
+        // Обрезаем по центру до пропорции карточки 16:10.
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $cropWidth = min($width, max(1, (int) round($height * 16 / 10)));
+        $cropHeight = min($height, max(1, (int) round($width * 10 / 16)));
+        $left = intdiv($width - $cropWidth, 2);
+        $top = intdiv($height - $cropHeight, 2);
+
+        $result = imagecreatetruecolor(960, 600);
+        imagefill($result, 0, 0, imagecolorallocate($result, 255, 255, 255));
+        imagecopyresampled($result, $image, 0, 0, $left, $top, 960, 600, $cropWidth, $cropHeight);
+
+        $path = 'uploads/'.Str::uuid().'.jpg';
+        $disk = Storage::disk('public');
+        if (!$disk->exists('uploads')) {
+            $disk->makeDirectory('uploads');
+        }
+
+        abort_unless(imagejpeg($result, $disk->path($path), 85), 500, 'Не удалось сохранить изображение.');
+
+        return $path;
     }
 
     protected function name(): Attribute

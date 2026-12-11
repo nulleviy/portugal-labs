@@ -70,6 +70,11 @@ class User extends Authenticatable implements OAuthenticatable
         return $this->belongsToMany(User::class, 'friendships', 'user_id', 'friend_id');
     }
 
+    public function isFriendWith(int $userId): bool
+    {
+        return $this->loadMissing('friends:id')->friends->contains('id', $userId);
+    }
+
     public function addFriend(User $friend): void
     {
         abort_if($this->is($friend), 422, 'Нельзя добавить себя в друзья.');
