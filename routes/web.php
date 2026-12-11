@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CityController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,8 @@ Route::resource('cities', CityController::class)
     ->withTrashed(['show']);
 
 Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/cities/trash', [CityController::class, 'trash'])->name('cities.trash');
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user:username}/cities', [UserController::class, 'cities'])->name('users.cities');
     Route::get('/users/id/{user}/cities', [UserController::class, 'cities'])->whereNumber('user')->name('users.cities.by-id');

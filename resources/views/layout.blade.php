@@ -9,7 +9,7 @@
 </head>
 <body>
 <header class="site-header sticky-top shadow-sm">
-    <nav class="navbar navbar-expand-md" aria-label="Главная навигация">
+    <nav class="navbar navbar-expand-lg" aria-label="Главная навигация">
         <div class="container-fluid container-xxxl">
             <a class="navbar-brand fw-bold" href="{{ route('cities.index') }}">Города Португалии</a>
             <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#mainNav"
@@ -22,6 +22,10 @@
                     @auth
                         <a class="nav-link" href="{{ route('users.index') }}">Пользователи</a>
                         <a class="nav-link" href="{{ route('users.cities', auth()->user()->username) }}">Мои города</a>
+                        <a class="nav-link" href="{{ route('profile.show') }}">Профиль</a>
+                        @can('moderate-cities')
+                            <a class="nav-link" href="{{ route('cities.trash') }}">Удалённые города</a>
+                        @endcan
                         <form method="post" action="{{ route('logout') }}">
                             @csrf
                             <button class="nav-link">Выйти</button>

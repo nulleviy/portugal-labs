@@ -13,9 +13,11 @@
         <div class="container-fluid container-xxxl">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2 class="h3 mb-0">Каталог</h2>
-                @can('create-city')
-                    <a class="btn btn-dark" href="{{ route('cities.create') }}">Добавить</a>
-                @endcan
+                @unless(request()->routeIs('cities.trash'))
+                    @can('create-city')
+                        <a class="btn btn-dark" href="{{ route('cities.create') }}">Добавить</a>
+                    @endcan
+                @endunless
             </div>
             <div class="row g-4">
                 @forelse ($cities as $city)

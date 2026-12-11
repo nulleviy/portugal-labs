@@ -20,6 +20,14 @@ class CityController extends Controller
         return view('cities.index', ['cities' => $cities, 'title' => 'Города Португалии']);
     }
 
+    public function trash()
+    {
+        Gate::authorize('moderate-cities');
+        $cities = City::onlyTrashed()->with('user')->orderByDesc('deleted_at')->orderByDesc('id')->get();
+
+        return view('cities.index', ['cities' => $cities, 'title' => 'Удалённые города']);
+    }
+
     public function create()
     {
         Gate::authorize('create-city');

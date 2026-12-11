@@ -49,12 +49,16 @@ class CityAccessTest extends TestCase
         $data = ['name' => 'Новый Порту', 'summary' => 'Кратко', 'description' => 'Подробно'];
 
         $this->get('/cities/create')->assertRedirect('/login');
+        $this->get('/profile')->assertRedirect('/login');
+        $this->get('/cities/trash')->assertRedirect('/login');
         $this->post('/cities', $data)->assertRedirect('/login');
         $this->put(route('cities.update', $city), $data)->assertRedirect('/login');
         $this->delete(route('cities.destroy', $city))->assertRedirect('/login');
         $this->get('/cities')->assertOk()->assertDontSee('>Добавить</a>', false);
 
         $this->actingAs($ana)->get('/users')->assertSee('/users/rui/cities');
+        $this->get('/profile')->assertOk()->assertSee($ana->email)->assertDontSee($rui->email);
+        $this->get('/cities/trash')->assertForbidden();
         $this->get('/users/rui/cities')->assertOk()->assertSee($city->name)->assertDontSee('Лиссабон');
         $this->get('/users/id/'.$rui->id.'/cities')->assertOk()->assertSee($city->name);
         $this->get(route('cities.show', $city))->assertOk()->assertDontSee('Редактировать');
@@ -74,6 +78,7 @@ class CityAccessTest extends TestCase
         $this->delete(route('cities.force', $city))->assertForbidden();
 
         $this->actingAs($admin)->get('/users/rui/cities')->assertSee('Мягко удалён')->assertSee('Новый Порту');
+        $this->get('/cities/trash')->assertOk()->assertSee('Новый Порту')->assertDontSee('Лиссабон');
         $this->get(route('cities.show', $city))->assertSee('Восстановить');
         $this->patch(route('cities.restore', $city))->assertRedirect('/users/rui/cities');
         $this->assertNotSoftDeleted($city);
