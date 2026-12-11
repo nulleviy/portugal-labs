@@ -34,12 +34,14 @@ class ExampleTest extends TestCase
         $this->get('/cities/create')->assertOk()->assertSee('maxlength="100"', false);
         $this->post('/cities', [])->assertSessionHasErrors(['name', 'summary', 'description', 'image']);
         $this->post('/cities', [
-            'name' => 'Тест', 'summary' => 'Кратко', 'description' => 'Подробно',
+            'name' => 'Тест', 'summary' => 'Это краткое описание города.',
+            'description' => 'Это подробное описание тестового города для проверки сохранения фотографии.',
             'image' => UploadedFile::fake()->create('invalid.pdf'),
         ])->assertSessionHasErrors('image');
 
         $this->post('/cities', [
-            'name' => 'Тест', 'summary' => 'Кратко', 'description' => 'Подробно',
+            'name' => 'Тест', 'summary' => 'Это краткое описание города.',
+            'description' => 'Это подробное описание тестового города для проверки сохранения фотографии.',
             'image' => UploadedFile::fake()->image('test.png', 450, 850),
             'user_id' => User::factory()->create()->id,
         ])->assertRedirect();
@@ -50,7 +52,7 @@ class ExampleTest extends TestCase
         $dimensions = getimagesize(Storage::disk('public')->path($firstImage));
         $this->assertSame([960, 600], array_slice($dimensions, 0, 2));
         $this->get(route('cities.edit', $city))->assertOk();
-        $data = ['name' => 'Обновлён', 'summary' => 'Кратко', 'description' => 'Подробно'];
+        $data = ['name' => 'Обновлён', 'summary' => $city->summary, 'description' => $city->description];
         $this->put(route('cities.update', $city), $data)->assertRedirect();
         $this->assertSame($firstImage, $city->refresh()->image_path);
         $this->put(route('cities.update', $city), $data + [

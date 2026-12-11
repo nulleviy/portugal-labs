@@ -14,7 +14,7 @@
         <a href="{{ $editing ? route('cities.show', $city) : route('cities.index') }}">← Назад</a>
         <h1 class="mt-3 mb-4">{{ $title }}</h1>
         <form method="post" action="{{ $action }}" enctype="multipart/form-data" class="col-lg-8"
-              data-city-form data-check-name="{{ route('cities.check-name', $editing ? $city : []) }}">
+              data-city-form data-check-field="{{ route('cities.check-field', ['field' => '__field__', 'city' => $editing ? $city : null]) }}">
             @csrf
             @if ($editing)
                 @method('PUT')
@@ -22,21 +22,21 @@
             <div class="mb-3">
                 <label class="form-label" for="name">Название</label>
                 <input class="form-control @error('name') is-invalid @enderror" id="name" name="name"
-                       required maxlength="{{ SaveCityRequest::NAME_MAX }}" value="{{ old('name', $city->name) }}"
+                       required minlength="{{ SaveCityRequest::NAME_MIN }}" maxlength="{{ SaveCityRequest::NAME_MAX }}" value="{{ old('name', $city->name) }}"
                        aria-describedby="name-error">
                 <div id="name-error" class="invalid-feedback" aria-live="polite">{{ $errors->first('name') }}</div>
             </div>
             <div class="mb-3">
                 <label class="form-label" for="summary">Краткое описание</label>
                 <textarea class="form-control @error('summary') is-invalid @enderror" id="summary" name="summary"
-                          required maxlength="{{ SaveCityRequest::SUMMARY_MAX }}" rows="2"
+                          required minlength="{{ SaveCityRequest::SUMMARY_MIN }}" maxlength="{{ SaveCityRequest::SUMMARY_MAX }}" rows="2"
                           aria-describedby="summary-error">{{ old('summary', $city->summary) }}</textarea>
                 <div id="summary-error" class="invalid-feedback" aria-live="polite">{{ $errors->first('summary') }}</div>
             </div>
             <div class="mb-3">
                 <label class="form-label" for="description">Подробности</label>
                 <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description"
-                          required maxlength="{{ SaveCityRequest::DESCRIPTION_MAX }}" rows="6"
+                          required minlength="{{ SaveCityRequest::DESCRIPTION_MIN }}" maxlength="{{ SaveCityRequest::DESCRIPTION_MAX }}" rows="6"
                           aria-describedby="description-error">{{ old('description', $city->description) }}</textarea>
                 <div id="description-error" class="invalid-feedback" aria-live="polite">{{ $errors->first('description') }}</div>
             </div>

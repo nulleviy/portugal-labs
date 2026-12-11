@@ -29,8 +29,6 @@ const cityForm = document.querySelector('[data-city-form]');
 if (cityForm) {
     const name = cityForm.elements.namedItem('name');
     const image = cityForm.elements.namedItem('image');
-    let nameTimer;
-    let pendingName;
 
     function showError(field, message) {
         field.setCustomValidity(message);
@@ -40,38 +38,43 @@ if (cityForm) {
     }
 
     for (const field of [name, cityForm.elements.summary, cityForm.elements.description]) {
+        let timer;
+        let pending;
         field.addEventListener('input', () => {
-            if (field === name) {
-                clearTimeout(nameTimer);
-                pendingName?.abort();
-            }
+            clearTimeout(timer);
+            pending?.abort();
 
             const value = field.value.trim();
             const message = !value ? 'Заполните это поле.' :
-                value.length > field.maxLength ? `Допустимо не более ${field.maxLength} символов.` : '';
+                [...value].length > field.maxLength ? `Допустимо не более ${field.maxLength} символов.` : '';
             showError(field, message);
+            if (message) return;
 
-            if (field === name && !message) {
-                nameTimer = setTimeout(async () => {
-                    pendingName = new AbortController();
-                    const url = new URL(cityForm.dataset.checkName);
-                    url.searchParams.set('name', value);
-                    try {
-                        const response = await fetch(url, {
-                            headers: { Accept: 'application/json' },
-                            signal: pendingName.signal,
-                        });
-                        if (response.status === 422) {
-                            const data = await response.json();
-                            if (name.value.trim() === value) {
-                                showError(name, data.errors.name[0]);
-                            }
+            timer = setTimeout(async () => {
+                const controller = new AbortController();
+                pending = controller;
+                const url = cityForm.dataset.checkField.replace('__field__', field.name);
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            Accept: 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': cityForm.elements._token.value,
+                        },
+                        body: JSON.stringify({ [field.name]: value }),
+                        signal: controller.signal,
+                    });
+                    if (response.status === 422) {
+                        const data = await response.json();
+                        if (!controller.signal.aborted && field.value.trim() === value) {
+                            showError(field, data.errors[field.name][0]);
                         }
-                    } catch {
-                        // При недоступной проверке форма всё равно проверяется сервером.
                     }
-                }, 250);
-            }
+                } catch {
+                    // Если проверка при вводе недоступна, сервер всё равно проверит форму.
+                }
+            }, 250);
         });
     }
 

@@ -74,7 +74,10 @@ class PassportApiTest extends TestCase
         $this->get('/api/cities/invalid')->assertNotFound()->assertJsonPath('message', 'Запись или маршрут не найдены.');
         $this->getJson('/api/cities/999999')->assertNotFound();
 
-        $payload = ['name' => 'Брага', 'summary' => 'Кратко', 'description' => 'Подробно'];
+        $payload = [
+            'name' => 'Брага', 'summary' => 'Краткое описание города Брага.',
+            'description' => 'Подробное описание города Брага для проверки создания и изменения через API.',
+        ];
         $this->postJson('/api/cities', $payload)->assertUnprocessable()->assertJsonValidationErrors('image');
         $this->postJson('/api/cities', ['name' => 'поРтУ'])->assertUnprocessable()
             ->assertJsonValidationErrors(['name', 'summary', 'description', 'image']);
@@ -96,7 +99,9 @@ class PassportApiTest extends TestCase
 
         Auth::forgetGuards();
         $this->withToken($admin->createToken('Марта')->accessToken)
-            ->putJson('/api/cities/'.$porto->id, array_replace($payload, ['name' => 'Порту обновлённый']))
+            ->putJson('/api/cities/'.$porto->id, [
+                'name' => 'Порту обновлённый', 'summary' => $porto->summary, 'description' => $porto->description,
+            ])
             ->assertOk()->assertJsonPath('data.user_id', $rui->id);
     }
 

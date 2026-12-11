@@ -45,13 +45,17 @@ class CityValidationTest extends TestCase
         $lisbon = $ana->cities()->firstOrFail();
         $porto = $rui->cities()->firstOrFail();
         $sintra = $ana->cities()->where('name', 'Синтра')->sole();
+        $faro = City::where('name', 'Фару')->sole();
 
         foreach (['/cities/text', '/cities/999999', '/cities/-1', '/cities/1.5', '/users/id/text/cities'] as $url) {
             $this->actingAs($ana)->get($url)->assertNotFound();
         }
 
-        $this->get(route('cities.show', $lisbon))->assertOk()->assertDontSee('data-city-previous', false)
+        $this->get(route('cities.show', $lisbon))->assertOk()
+            ->assertSee('data-city-previous href="'.route('cities.show', $faro).'"', false)
             ->assertSee('data-city-next href="'.route('cities.show', $porto).'"', false);
+        $this->get(route('cities.show', $faro))->assertOk()
+            ->assertSee('data-city-next href="'.route('cities.show', $lisbon).'"', false);
         $this->actingAs($rui)->delete(route('cities.destroy', $porto))->assertRedirect('/cities');
         $this->get(route('cities.show', $lisbon))->assertOk()
             ->assertSee('data-city-next href="'.route('cities.show', $sintra).'"', false);
@@ -63,7 +67,7 @@ class CityValidationTest extends TestCase
         $ana = User::where('username', 'ana')->sole();
         $lisbon = City::where('name', 'Лиссабон')->sole();
         $sintra = City::where('name', 'Синтра')->sole();
-        $newFields = ['name' => 'лиссабон', 'summary' => 'Кратко', 'description' => 'Подробно'];
+        $newFields = ['name' => 'лиссабон', 'summary' => $lisbon->summary, 'description' => $lisbon->description];
 
         $this->actingAs($ana)->getJson('/cities/check-name?name='.urlencode('лИсСаБоН'))
             ->assertUnprocessable()->assertJsonValidationErrors('name');
@@ -128,5 +132,30 @@ class CityValidationTest extends TestCase
             'name' => 'ЛИССАБОН', 'summary' => $lisbon->summary, 'description' => $lisbon->description,
         ])->assertRedirect();
         $this->assertDatabaseHas('cities', ['id' => $duplicateId, 'name' => 'ЛИССАБОН', 'name_key' => null]);
+    }
+
+    public function test_original_text_rules_apply_on_form_submit_and_live_requests(): void
+    {
+        $this->seed();
+        $ana = User::where('username', 'ana')->sole();
+        $lisbon = City::where('name', 'Лиссабон')->sole();
+        $duplicate = [
+            'name' => 'Брага',
+            'summary' => str_replace(' ', '  ', $lisbon->summary),
+            'description' => mb_strtoupper($lisbon->description),
+        ];
+        $this->actingAs($ana)->post('/cities', $duplicate)->assertSessionHasErrors(['summary', 'description']);
+        foreach (['summary', 'description'] as $field) {
+            $this->postJson('/cities/check-field/'.$field, [$field => $duplicate[$field]])
+                ->assertUnprocessable()->assertJsonValidationErrors($field);
+            $this->postJson('/cities/check-field/'.$field.'/'.$lisbon->id, [$field => $duplicate[$field]])->assertOk();
+        }
+        $this->postJson('/cities/check-field/name', ['name' => 'Б'])->assertUnprocessable();
+        $this->postJson('/cities/check-field/summary', ['summary' => 'Мало'])->assertUnprocessable();
+        $this->postJson('/cities/check-field/description', ['description' => 'Мало'])->assertUnprocessable();
+        $this->put(route('cities.update', $lisbon), [
+            'name' => '!Лиссабон', 'summary' => '#'.$lisbon->summary, 'description' => '3'.$lisbon->description,
+        ])->assertSessionHasErrors(['name', 'summary', 'description']);
+        $this->put(route('cities.update', $lisbon), $lisbon->only(['name', 'summary', 'description']))->assertRedirect();
     }
 }
