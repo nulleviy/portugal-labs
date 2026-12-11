@@ -9,11 +9,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        Passport::personalAccessTokensExpireIn(now()->addDays(30));
+
         Gate::define('create-city', fn (User $user) => true);
 
         Gate::define('manage-city', function (User $user, City $city) {

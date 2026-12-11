@@ -17,6 +17,8 @@ Route::resource('cities', CityController::class)
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::post('/profile/api-token', [ProfileController::class, 'createToken'])
+        ->middleware('throttle:10,1')->name('profile.tokens.store');
     Route::get('/cities/trash', [CityController::class, 'trash'])->name('cities.trash');
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user:username}/cities', [UserController::class, 'cities'])->name('users.cities');

@@ -25,6 +25,7 @@
                         <a class="nav-link" href="{{ route('friends.index') }}">Друзья</a>
                         <a class="nav-link" href="{{ route('friends.feed') }}">Лента друзей</a>
                         <a class="nav-link" href="{{ route('profile.show') }}">Профиль</a>
+                        <a class="nav-link" href="{{ route('profile.show') }}#api-token">API-токен</a>
                         @can('moderate-cities')
                             <a class="nav-link" href="{{ route('cities.trash') }}">Удалённые города</a>
                         @endcan
