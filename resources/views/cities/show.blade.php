@@ -5,6 +5,14 @@
 @section('content')
     <div class="container py-5">
         <a href="{{ route('cities.index') }}">← К каталогу</a>
+        <nav class="d-flex gap-2 mt-3" aria-label="Переключение городов">
+            @if ($previousCity)
+                <a class="btn btn-sm btn-outline-dark" data-city-previous href="{{ route('cities.show', $previousCity) }}">← Предыдущий город</a>
+            @endif
+            @if ($nextCity)
+                <a class="btn btn-sm btn-outline-dark" data-city-next href="{{ route('cities.show', $nextCity) }}">Следующий город →</a>
+            @endif
+        </nav>
         <h1 class="mt-3">{{ $city->name }}</h1>
         <p class="text-body-secondary">Добавлен {{ $city->displayed_date }}</p>
         @auth
