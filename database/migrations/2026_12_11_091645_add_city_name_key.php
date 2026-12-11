@@ -15,7 +15,8 @@ return new class extends Migration
 
         DB::table('cities')->select('id', 'name')->chunkById(100, function ($cities) {
             foreach ($cities as $city) {
-                $key = mb_convert_case(trim($city->name), MB_CASE_FOLD, 'UTF-8');
+                $name = preg_replace('/\s+/u', ' ', $city->name) ?? $city->name;
+                $key = mb_convert_case(trim($name), MB_CASE_FOLD, 'UTF-8');
 
                 // Сохраняем старые совпадающие записи. Только первая получает уникальный ключ.
                 if (! DB::table('cities')->where('name_key', $key)->exists()) {
