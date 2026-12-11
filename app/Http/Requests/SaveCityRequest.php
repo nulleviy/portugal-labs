@@ -5,7 +5,6 @@ namespace App\Http\Requests;
 use App\Models\City;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 
 class SaveCityRequest extends FormRequest
 {
@@ -38,11 +37,13 @@ class SaveCityRequest extends FormRequest
 
     public static function nameRules(?City $city = null): array
     {
-        $unique = Rule::unique('cities', 'name');
-        if ($city) {
-            $unique->ignore($city);
-        }
-
-        return ['bail', 'required', 'string', 'max:'.self::NAME_MAX, $unique];
+        return [
+            'bail', 'required', 'string', 'max:'.self::NAME_MAX,
+            function (string $attribute, string $value, \Closure $fail) use ($city): void {
+                if (City::nameIsTaken($value, $city)) {
+                    $fail('validation.custom.name.unique')->translate();
+                }
+            },
+        ];
     }
 }

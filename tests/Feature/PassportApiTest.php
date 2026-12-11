@@ -76,7 +76,7 @@ class PassportApiTest extends TestCase
 
         $payload = ['name' => 'Брага', 'summary' => 'Кратко', 'description' => 'Подробно'];
         $this->postJson('/api/cities', $payload)->assertUnprocessable()->assertJsonValidationErrors('image');
-        $this->postJson('/api/cities', ['name' => $porto->name])->assertUnprocessable()
+        $this->postJson('/api/cities', ['name' => 'поРтУ'])->assertUnprocessable()
             ->assertJsonValidationErrors(['name', 'summary', 'description', 'image']);
         $result = $this->post('/api/cities', $payload + [
             'image' => UploadedFile::fake()->image('braga.jpg', 10, 20),
@@ -85,6 +85,10 @@ class PassportApiTest extends TestCase
         $id = $result->json('data.id');
         $image = City::findOrFail($id)->image_path;
         Storage::disk('public')->assertExists($image);
+        $this->putJson('/api/cities/'.$id, array_replace($payload, ['name' => 'ПОртУ']))
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->putJson('/api/cities/'.$id, array_replace($payload, ['name' => 'брага']))
+            ->assertOk()->assertJsonPath('data.name', 'брага');
         $this->putJson('/api/cities/'.$id, array_replace($payload, ['name' => 'Брага обновлённая']))
             ->assertOk()->assertJsonPath('data.name', 'Брага обновлённая');
         $this->assertSame($image, City::findOrFail($id)->image_path);

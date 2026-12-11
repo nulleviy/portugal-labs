@@ -2,8 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\City;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class CityValidationTest extends TestCase
@@ -51,5 +55,78 @@ class CityValidationTest extends TestCase
         $this->actingAs($rui)->delete(route('cities.destroy', $porto))->assertRedirect('/cities');
         $this->get(route('cities.show', $lisbon))->assertOk()
             ->assertSee('data-city-next href="'.route('cities.show', $sintra).'"', false);
+    }
+
+    public function test_cyrillic_names_are_compared_without_case_on_create_edit_and_live_check(): void
+    {
+        $this->seed();
+        $ana = User::where('username', 'ana')->sole();
+        $lisbon = City::where('name', 'Лиссабон')->sole();
+        $sintra = City::where('name', 'Синтра')->sole();
+        $newFields = ['name' => 'лиссабон', 'summary' => 'Кратко', 'description' => 'Подробно'];
+
+        $this->actingAs($ana)->getJson('/cities/check-name?name='.urlencode('лИсСаБоН'))
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->post('/cities', $newFields + ['image' => UploadedFile::fake()->image('city.jpg')])
+            ->assertSessionHasErrors('name');
+        $this->put(route('cities.update', $sintra), $newFields)->assertSessionHasErrors('name');
+        $this->assertSame('Синтра', $sintra->fresh()->name);
+
+        $this->getJson('/cities/check-name/'.$lisbon->id.'?name='.urlencode('ЛИССАБОН'))->assertOk();
+        $this->put(route('cities.update', $lisbon), $newFields)->assertRedirect(route('cities.show', $lisbon));
+        $this->assertSame('лиссабон', $lisbon->fresh()->name);
+
+        $this->delete(route('cities.destroy', $lisbon))->assertRedirect('/cities');
+        $this->getJson('/cities/check-name?name='.urlencode('ЛИССАБОН'))->assertUnprocessable();
+        $this->post('/cities', $newFields + ['image' => UploadedFile::fake()->image('city.jpg')])
+            ->assertSessionHasErrors('name');
+        $this->assertSoftDeleted($lisbon);
+        $this->assertDatabaseCount('cities', 5);
+    }
+
+    public function test_unique_name_index_rejects_a_second_write_with_the_same_key(): void
+    {
+        $this->seed();
+        $this->actingAs(User::where('username', 'ana')->sole());
+
+        try {
+            (new City)->saveDetails([
+                'name' => 'лиссабон', 'summary' => 'Кратко', 'description' => 'Подробно',
+                'image_path' => 'cities/lisbon.jpg',
+            ]);
+            $this->fail('Индекс должен отклонить совпадающее название.');
+        } catch (ValidationException $error) {
+            $this->assertSame(['Это название города уже занято.'], $error->errors()['name']);
+        }
+        $this->assertDatabaseCount('cities', 5);
+    }
+
+    public function test_migration_preserves_existing_case_variants_and_checks_them_after_rename(): void
+    {
+        $this->seed();
+        $ana = User::where('username', 'ana')->sole();
+        $lisbon = City::where('name', 'Лиссабон')->sole();
+        $oldFields = $lisbon->getAttributes();
+        unset($oldFields['id'], $oldFields['name_key']);
+        $oldFields['name'] = 'лиссабон';
+
+        $migration = require database_path('migrations/2026_12_11_091645_add_city_name_key.php');
+        $migration->down();
+        $duplicateId = DB::table('cities')->insertGetId($oldFields);
+        $migration->up();
+
+        $this->assertDatabaseCount('cities', 6);
+        $this->assertSame('лиссабон', $lisbon->fresh()->name_key);
+        $this->assertDatabaseHas('cities', $oldFields + ['id' => $duplicateId, 'name_key' => null]);
+
+        $this->actingAs($ana)->put(route('cities.update', $lisbon), [
+            'name' => 'Новый Лиссабон', 'summary' => $lisbon->summary, 'description' => $lisbon->description,
+        ])->assertRedirect();
+        $this->getJson('/cities/check-name?name='.urlencode('ЛИССАБОН'))->assertUnprocessable();
+        $this->getJson('/cities/check-name/'.$duplicateId.'?name='.urlencode('ЛИССАБОН'))->assertOk();
+        $this->put(route('cities.update', $duplicateId), [
+            'name' => 'ЛИССАБОН', 'summary' => $lisbon->summary, 'description' => $lisbon->description,
+        ])->assertRedirect();
+        $this->assertDatabaseHas('cities', ['id' => $duplicateId, 'name' => 'ЛИССАБОН', 'name_key' => null]);
     }
 }
