@@ -51,8 +51,9 @@ class CityController extends Controller
         $data['image_path'] = $this->saveImage($request->file('image'));
         unset($data['image']);
 
+        $city = new City;
         try {
-            $city = City::create($data);
+            $city->saveDetails($data);
         } catch (\Throwable $error) {
             Storage::disk('public')->delete($data['image_path']);
             throw $error;
@@ -93,7 +94,7 @@ class CityController extends Controller
         unset($data['image']);
 
         try {
-            $city->update($data);
+            $city->saveDetails($data);
         } catch (\Throwable $error) {
             if ($newImage) {
                 Storage::disk('public')->delete($newImage);

@@ -6,8 +6,10 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class City extends Model
 {
@@ -45,9 +47,50 @@ class City extends Model
         return $this->belongsTo(User::class);
     }
 
+    public static function nameKey(string $name): string
+    {
+        return mb_convert_case(trim($name), MB_CASE_FOLD, 'UTF-8');
+    }
+
+    public static function nameIsTaken(string $name, ?City $city = null): bool
+    {
+        $key = self::nameKey($name);
+        if ($city && $key === self::nameKey($city->name)) {
+            return false;
+        }
+
+        return self::withTrashed()->where('name_key', $key)->exists()
+            || self::withTrashed()->whereNull('name_key')->pluck('name')
+                ->contains(fn (string $savedName) => self::nameKey($savedName) === $key);
+    }
+
+    public function saveDetails(array $data): void
+    {
+        try {
+            $this->fill($data)->saveOrFail();
+        } catch (UniqueConstraintViolationException $error) {
+            if (! str_contains($error->getMessage(), 'cities.name_key')) {
+                throw $error;
+            }
+
+            throw ValidationException::withMessages(['name' => __('validation.custom.name.unique')]);
+        }
+    }
+
     protected function name(): Attribute
     {
-        return Attribute::make(set: fn (string $value) => trim($value));
+        return Attribute::make(set: function (string $value) {
+            $name = trim($value);
+            $key = self::nameKey($name);
+            $originalName = $this->getRawOriginal('name');
+
+            // Смена регистра сохраняет ключ текущей записи, включая старые совпадения.
+            if ($originalName !== null && self::nameKey($originalName) === $key) {
+                return ['name' => $name];
+            }
+
+            return ['name' => $name, 'name_key' => $key];
+        });
     }
 
     protected function displayedDate(): Attribute
