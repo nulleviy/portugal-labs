@@ -3,15 +3,21 @@
 use App\Http\Controllers\CityController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\FriendshipController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/cities');
+Route::pattern('city', '[0-9]+');
+Route::get('/cities/check-name/{city?}', [CityController::class, 'checkName'])
+    ->middleware('auth')->name('cities.check-name');
 Route::resource('cities', CityController::class)
     ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'auth')
     ->withTrashed(['show']);
 
 Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/cities/trash', [CityController::class, 'trash'])->name('cities.trash');
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/{user:username}/cities', [UserController::class, 'cities'])->name('users.cities');
     Route::get('/users/id/{user}/cities', [UserController::class, 'cities'])->whereNumber('user')->name('users.cities.by-id');

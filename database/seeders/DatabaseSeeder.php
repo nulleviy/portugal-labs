@@ -24,6 +24,10 @@ class DatabaseSeeder extends Seeder
         $marta = User::firstOrCreate(['email' => 'marta@portugal.test'], [
             'name' => 'Марта', 'username' => 'marta', 'password' => 'PortugalDemo2026!',
         ]);
+        if ($marta->wasRecentlyCreated) {
+            $marta->is_admin = true;
+            $marta->save();
+        }
         $owners = [$ana, $rui, $ana, $rui, $marta];
         $legacyId = User::where('username', 'legacy-cities')->value('id');
 
@@ -76,6 +80,14 @@ class DatabaseSeeder extends Seeder
                 });
             } elseif ($city && $city->user_id === $legacyId) {
                 DB::table('cities')->where('id', $city->id)->update(['user_id' => $ownerId]);
+            }
+        }
+
+        if ($legacyId) {
+            $demoOwners = [$ana, $rui, $marta];
+            $unassignedIds = DB::table('cities')->where('user_id', $legacyId)->orderBy('id')->pluck('id');
+            foreach ($unassignedIds as $index => $id) {
+                DB::table('cities')->where('id', $id)->update(['user_id' => $demoOwners[$index % 3]->id]);
             }
         }
 

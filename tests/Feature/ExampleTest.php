@@ -41,6 +41,7 @@ class ExampleTest extends TestCase
         $this->post('/cities', [
             'name' => 'Тест', 'summary' => 'Кратко', 'description' => 'Подробно',
             'image' => UploadedFile::fake()->image('test.png', 450, 850),
+            'user_id' => User::factory()->create()->id,
         ])->assertRedirect();
 
         $city = City::sole();

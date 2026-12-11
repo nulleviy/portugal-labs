@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SaveCityRequest;
 use App\Models\City;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -19,6 +20,14 @@ class CityController extends Controller
         return view('cities.index', ['cities' => $cities, 'title' => 'Города Португалии']);
     }
 
+    public function trash()
+    {
+        Gate::authorize('moderate-cities');
+        $cities = City::onlyTrashed()->with('user')->orderByDesc('deleted_at')->orderByDesc('id')->get();
+
+        return view('cities.index', ['cities' => $cities, 'title' => 'Удалённые города']);
+    }
+
     public function create()
     {
         Gate::authorize('create-city');
@@ -26,11 +35,19 @@ class CityController extends Controller
         return view('cities.form', ['city' => new City]);
     }
 
-    public function store(Request $request)
+    public function checkName(Request $request, ?City $city = null)
+    {
+        $city ? Gate::authorize('manage-city', $city) : Gate::authorize('create-city');
+        $request->validate(['name' => SaveCityRequest::nameRules($city)]);
+
+        return response()->json(['valid' => true]);
+    }
+
+    public function store(SaveCityRequest $request)
     {
         Gate::authorize('create-city');
 
-        $data = $this->validateCity($request);
+        $data = $request->validated();
         $data['image_path'] = $this->saveImage($request->file('image'));
         unset($data['image']);
 
@@ -53,7 +70,10 @@ class CityController extends Controller
         }]);
         $friendIds = auth()->user()?->friends()->pluck('users.id') ?? collect();
 
-        return view('cities.show', compact('city', 'friendIds'));
+        $previousCity = City::where('id', '<', $city->id)->orderByDesc('id')->first();
+        $nextCity = City::where('id', '>', $city->id)->orderBy('id')->first();
+
+        return view('cities.show', compact('city', 'friendIds', 'previousCity', 'nextCity'));
     }
 
     public function edit(City $city)
@@ -63,11 +83,11 @@ class CityController extends Controller
         return view('cities.form', compact('city'));
     }
 
-    public function update(Request $request, City $city)
+    public function update(SaveCityRequest $request, City $city)
     {
         Gate::authorize('manage-city', $city);
 
-        $data = $this->validateCity($request, editing: true);
+        $data = $request->validated();
         $oldImage = $city->image_path;
         $newImage = null;
 
@@ -123,19 +143,6 @@ class CityController extends Controller
         }
 
         return redirect()->route('users.cities', $username)->with('status', 'Город удалён окончательно.');
-    }
-
-    private function validateCity(Request $request, bool $editing = false): array
-    {
-        $imageRequired = $editing ? 'nullable' : 'required';
-
-        return $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'summary' => ['required', 'string', 'max:240'],
-            'description' => ['required', 'string', 'max:5000'],
-            'image' => [$imageRequired, 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120',
-                'dimensions:max_width=4096,max_height=4096'],
-        ]);
     }
 
     private function saveImage(UploadedFile $file): string
